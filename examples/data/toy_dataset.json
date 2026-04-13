@@ -1,0 +1,75 @@
+[
+  {
+    "query_id": "q_vitd",
+    "query": "Does vitamin D prevent cancer mortality?",
+    "expected_answer": "Vitamin D supplementation shows modest reduction in cancer mortality risk.",
+    "relevant_doc_ids": [
+      "d_vitd_cancer"
+    ]
+  },
+  {
+    "query_id": "q_bones",
+    "query": "Why is vitamin D important for bones?",
+    "expected_answer": "Vitamin D aids calcium absorption, which is essential for bone health.",
+    "relevant_doc_ids": [
+      "d_vitd_bones"
+    ]
+  },
+  {
+    "query_id": "q_exercise",
+    "query": "How does exercise affect heart disease risk?",
+    "expected_answer": "Regular exercise lowers cardiovascular disease risk.",
+    "relevant_doc_ids": [
+      "d_exercise"
+    ]
+  },
+  {
+    "query_id": "q_cancer_diet",
+    "query": "What diet reduces cancer risk?",
+    "expected_answer": "Diets rich in vegetables are associated with lower cancer risk.",
+    "relevant_doc_ids": [
+      "d_cancer_diet",
+      "d_beta_carotene"
+    ]
+  },
+  {
+    "query_id": "q_aspirin",
+    "query": "Can aspirin prevent colorectal cancer?",
+    "expected_answer": "Low-dose aspirin is linked to reduced colorectal cancer incidence.",
+    "relevant_doc_ids": [
+      "d_aspirin"
+    ]
+  },
+  {
+    "query_id": "q_sleep",
+    "query": "How much sleep do adults need?",
+    "expected_answer": "7 to 9 hours per night.",
+    "relevant_doc_ids": [
+      "d_sleep"
+    ]
+  },
+  {
+    "query_id": "q_hydration",
+    "query": "Why is hydration important?",
+    "expected_answer": "It supports kidney function and cognition.",
+    "relevant_doc_ids": [
+      "d_water"
+    ]
+  },
+  {
+    "query_id": "q_salt",
+    "query": "How does sodium intake affect blood pressure?",
+    "expected_answer": "High sodium diets elevate blood pressure.",
+    "relevant_doc_ids": [
+      "d_salt"
+    ]
+  },
+  {
+    "query_id": "q_fail",
+    "query": "This query will deliberately fail during retrieval.",
+    "expected_answer": "n/a",
+    "relevant_doc_ids": [
+      "d_sugar"
+    ]
+  }
+]

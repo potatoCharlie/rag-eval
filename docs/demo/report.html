@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RAGEval — toy-health-facts</title>
+  <style>
+:root {
+    color-scheme: dark light;
+    --bg: #0a0a0b;
+    --bg-elev: #151517;
+    --bg-elev-2: #1f1f23;
+    --fg: #f5f5f7;
+    --fg-muted: #8e8e93;
+    --fg-dim: #636369;
+    --border: #2a2a2f;
+    --accent: #10b981;
+    --accent-dim: rgba(16, 185, 129, 0.15);
+    --warn: #f59e0b;
+    --warn-dim: rgba(245, 158, 11, 0.15);
+    --danger: #ef4444;
+    --danger-dim: rgba(239, 68, 68, 0.15);
+    --info: #60a5fa;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+    :root {
+        --bg: #fafafa;
+        --bg-elev: #ffffff;
+        --bg-elev-2: #f4f4f5;
+        --fg: #0a0a0b;
+        --fg-muted: #52525b;
+        --fg-dim: #71717a;
+        --border: #e4e4e7;
+        --accent-dim: rgba(16, 185, 129, 0.12);
+        --warn-dim: rgba(245, 158, 11, 0.12);
+        --danger-dim: rgba(239, 68, 68, 0.1);
+    }
+}
+* { box-sizing: border-box; }
+html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 32px 80px;
+}
+header.hero {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+}
+header.hero .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+}
+header.hero h1 {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+header.hero .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 28px;
+    margin-top: 8px;
+    color: var(--fg-muted);
+    font-family: var(--mono);
+    font-size: 12px;
+}
+header.hero .meta span strong {
+    color: var(--fg);
+    font-weight: 600;
+}
+section.metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 40px;
+}
+.metric-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    transition: border-color 0.2s;
+}
+.metric-card:hover { border-color: var(--fg-muted); }
+.metric-card .label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--fg-dim);
+    text-transform: lowercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+}
+.metric-card .value {
+    font-family: var(--mono);
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+}
+.metric-card .value.good  { color: var(--accent); }
+.metric-card .value.mid   { color: var(--warn); }
+.metric-card .value.bad   { color: var(--danger); }
+.metric-card .sub {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--fg-dim);
+    font-family: var(--mono);
+}
+section.queries h2 {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--fg-dim);
+    margin: 0 0 16px;
+}
+.query-row {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    overflow: hidden;
+}
+.query-row summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+.query-row summary::-webkit-details-marker { display: none; }
+.query-row summary::after {
+    content: "⌃";
+    color: var(--fg-dim);
+    transition: transform 0.2s;
+    margin-left: auto;
+    font-family: var(--mono);
+}
+.query-row[open] summary::after { transform: rotate(180deg); }
+.query-row .qid {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--fg-dim);
+    min-width: 96px;
+    flex-shrink: 0;
+}
+.query-row .qtext {
+    flex: 1;
+    color: var(--fg);
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+.chip {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+}
+.chip.success { background: var(--accent-dim); color: var(--accent); }
+.chip.partial { background: var(--warn-dim); color: var(--warn); }
+.chip.error   { background: var(--danger-dim); color: var(--danger); }
+.query-row .detail {
+    padding: 0 18px 18px;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+}
+.query-row .detail-grid {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 8px 20px;
+    margin-top: 14px;
+    font-size: 12px;
+}
+.query-row .detail-grid dt {
+    color: var(--fg-dim);
+    font-family: var(--mono);
+    text-transform: lowercase;
+}
+.query-row .detail-grid dd {
+    margin: 0;
+    color: var(--fg);
+    word-break: break-word;
+}
+.query-row .detail-grid dd.mono { font-family: var(--mono); font-size: 11px; }
+.query-row .detail-grid dd.err  { color: var(--danger); }
+.metric-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 12px;
+}
+.metric-bar {
+    display: grid;
+    grid-template-columns: 110px 1fr 56px;
+    gap: 10px;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+}
+.metric-bar .bar-label { color: var(--fg-dim); }
+.metric-bar .bar-track {
+    height: 6px;
+    background: var(--bg-elev-2);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.metric-bar .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+}
+.metric-bar .bar-value {
+    text-align: right;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+}
+footer {
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--fg-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    text-align: center;
+}
+footer a { color: var(--fg-muted); text-decoration: none; }
+footer a:hover { color: var(--fg); }
+
+/* Comparator side-by-side view ------------------------------------ */
+.compare-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 40px;
+}
+.compare-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+}
+.compare-card .label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--fg-dim);
+    margin-bottom: 10px;
+}
+.compare-card .values {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+}
+.compare-card .values .base {
+    font-size: 18px;
+    color: var(--fg-muted);
+    text-decoration: line-through;
+}
+.compare-card .values .arrow { color: var(--fg-dim); font-size: 14px; }
+.compare-card .values .cand { font-size: 24px; color: var(--fg); font-weight: 600; }
+.compare-card .delta {
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+}
+.compare-card .delta.up   { color: var(--accent); }
+.compare-card .delta.down { color: var(--danger); }
+.compare-card .delta.flat { color: var(--fg-dim); }
+.compare-breakdown {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+}
+.compare-breakdown h3 {
+    font-family: var(--mono);
+    font-size: 13px;
+    margin: 0 0 14px;
+    color: var(--fg);
+}
+.bucket {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    align-items: center;
+}
+.bucket .bucket-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--fg-dim);
+    min-width: 90px;
+}
+.query-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: var(--bg-elev-2);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--fg);
+}
+.query-pill .d.up   { color: var(--accent); }
+.query-pill .d.down { color: var(--danger); }
+.query-pill .d.flat { color: var(--fg-dim); }
+.bucket-empty {
+    color: var(--fg-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+}
+.compare-warning {
+    background: var(--warn-dim);
+    border: 1px solid var(--warn);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--fg);
+}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="eyebrow">Evaluation report</div>
+      <h1>toy-health-facts</h1>
+      <div class="meta">
+        <span>run <strong>2026-04-12T17:27:35Z</strong></span>
+        <span>samples <strong>9</strong></span>
+        <span>successful <strong>8</strong></span>
+        <span>failed <strong>1</strong></span>
+        <span>retrieval_k <strong>5</strong></span>
+        <span>retrieve p50/p95 <strong>0.0ms / 0.0ms</strong></span>
+      </div>
+    </header>
+    <section class="metrics">      <div class="metric-card">
+        <div class="label">recall@3</div>
+        <div class="value good">1.000</div>
+        <div class="sub">n=8</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">recall@5</div>
+        <div class="value good">1.000</div>
+        <div class="sub">n=8</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">precision@3</div>
+        <div class="value bad">0.375</div>
+        <div class="sub">n=8</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">mrr@5</div>
+        <div class="value good">1.000</div>
+        <div class="sub">n=8</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">ndcg@5</div>
+        <div class="value good">0.990</div>
+        <div class="sub">n=8</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">map@5</div>
+        <div class="value good">0.979</div>
+        <div class="sub">n=8</div>
+      </div></section>
+    <section class="queries">
+      <h2>Per-query breakdown</h2>
+      <details class="query-row">
+        <summary>
+          <span class="qid">q_vitd</span>
+          <span class="qtext">Does vitamin D prevent cancer mortality?</span>
+          <span class="chip success">success</span>
+        </summary>
+        <div class="detail"><div class="metric-bars"><div class="metric-bar"><span class="bar-label">recall@3</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">recall@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">precision@3</span><div class="bar-track"><div class="bar-fill" style="width: 33.3%"></div></div><span class="bar-value">0.333</span></div><div class="metric-bar"><span class="bar-label">mrr@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">ndcg@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">map@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div></div><dl class="detail-grid"><dt>query</dt><dd class="">Does vitamin D prevent cancer mortality?</dd><dt>expected</dt><dd class="">Vitamin D supplementation shows modest reduction in cancer mortality risk.</dd><dt>retrieved</dt><dd class="mono">d_vitd_cancer, d_vitd_bones, d_cancer_diet, d_beta_carotene, d_aspirin</dd><dt>relevant</dt><dd class="mono">d_vitd_cancer</dd><dt>retrieve ms</dt><dd class="mono">0.0</dd></dl></div>
+      </details>
+      <details class="query-row">
+        <summary>
+          <span class="qid">q_bones</span>
+          <span class="qtext">Why is vitamin D important for bones?</span>
+          <span class="chip success">success</span>
+        </summary>
+        <div class="detail"><div class="metric-bars"><div class="metric-bar"><span class="bar-label">recall@3</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">recall@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">precision@3</span><div class="bar-track"><div class="bar-fill" style="width: 33.3%"></div></div><span class="bar-value">0.333</span></div><div class="metric-bar"><span class="bar-label">mrr@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">ndcg@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">map@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div></div><dl class="detail-grid"><dt>query</dt><dd class="">Why is vitamin D important for bones?</dd><dt>expected</dt><dd class="">Vitamin D aids calcium absorption, which is essential for bone health.</dd><dt>retrieved</dt><dd class="mono">d_vitd_bones, d_vitd_cancer, d_sleep, d_exercise, d_water</dd><dt>relevant</dt><dd class="mono">d_vitd_bones</dd><dt>retrieve ms</dt><dd class="mono">0.0</dd></dl></div>
+      </details>
+      <details class="query-row">
+        <summary>
+          <span class="qid">q_exercise</span>
+          <span class="qtext">How does exercise affect heart disease risk?</span>
+          <span class="chip success">success</span>
+        </summary>
+        <div class="detail"><div class="metric-bars"><div class="metric-bar"><span class="bar-label">recall@3</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">recall@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">precision@3</span><div class="bar-track"><div class="bar-fill" style="width: 33.3%"></div></div><span class="bar-value">0.333</span></div><div class="metric-bar"><span class="bar-label">mrr@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">ndcg@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">map@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div></div><dl class="detail-grid"><dt>query</dt><dd class="">How does exercise affect heart disease risk?</dd><dt>expected</dt><dd class="">Regular exercise lowers cardiovascular disease risk.</dd><dt>retrieved</dt><dd class="mono">d_exercise, d_vitd_cancer, d_vitd_bones, d_sleep, d_water</dd><dt>relevant</dt><dd class="mono">d_exercise</dd><dt>retrieve ms</dt><dd class="mono">0.0</dd></dl></div>
+      </details>
+      <details class="query-row">
+        <summary>
+          <span class="qid">q_cancer_diet</span>
+          <span class="qtext">What diet reduces cancer risk?</span>
+          <span class="chip success">success</span>
+        </summary>
+        <div class="detail"><div class="metric-bars"><div class="metric-bar"><span class="bar-label">recall@3</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">recall@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">precision@3</span><div class="bar-track"><div class="bar-fill" style="width: 66.7%"></div></div><span class="bar-value">0.667</span></div><div class="metric-bar"><span class="bar-label">mrr@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">ndcg@5</span><div class="bar-track"><div class="bar-fill" style="width: 92.0%"></div></div><span class="bar-value">0.920</span></div><div class="metric-bar"><span class="bar-label">map@5</span><div class="bar-track"><div class="bar-fill" style="width: 83.3%"></div></div><span class="bar-value">0.833</span></div></div><dl class="detail-grid"><dt>query</dt><dd class="">What diet reduces cancer risk?</dd><dt>expected</dt><dd class="">Diets rich in vegetables are associated with lower cancer risk.</dd><dt>retrieved</dt><dd class="mono">d_cancer_diet, d_vitd_cancer, d_beta_carotene, d_aspirin, d_vitd_bones</dd><dt>relevant</dt><dd class="mono">d_beta_carotene, d_cancer_diet</dd><dt>retrieve ms</dt><dd class="mono">0.0</dd></dl></div>
+      </details>
+      <details class="query-row">
+        <summary>
+          <span class="qid">q_aspirin</span>
+          <span class="qtext">Can aspirin prevent colorectal cancer?</span>
+          <span class="chip success">success</span>
+        </summary>
+        <div class="detail"><div class="metric-bars"><div class="metric-bar"><span class="bar-label">recall@3</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">recall@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">precision@3</span><div class="bar-track"><div class="bar-fill" style="width: 33.3%"></div></div><span class="bar-value">0.333</span></div><div class="metric-bar"><span class="bar-label">mrr@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">ndcg@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">map@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div></div><dl class="detail-grid"><dt>query</dt><dd class="">Can aspirin prevent colorectal cancer?</dd><dt>expected</dt><dd class="">Low-dose aspirin is linked to reduced colorectal cancer incidence.</dd><dt>retrieved</dt><dd class="mono">d_aspirin, d_vitd_cancer, d_vitd_bones, d_exercise, d_sleep</dd><dt>relevant</dt><dd class="mono">d_aspirin</dd><dt>retrieve ms</dt><dd class="mono">0.0</dd></dl></div>
+      </details>
+      <details class="query-row">
+        <summary>
+          <span class="qid">q_sleep</span>
+          <span class="qtext">How much sleep do adults need?</span>
+          <span class="chip success">success</span>
+        </summary>
+        <div class="detail"><div class="metric-bars"><div class="metric-bar"><span class="bar-label">recall@3</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">recall@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">precision@3</span><div class="bar-track"><div class="bar-fill" style="width: 33.3%"></div></div><span class="bar-value">0.333</span></div><div class="metric-bar"><span class="bar-label">mrr@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">ndcg@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">map@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div></div><dl class="detail-grid"><dt>query</dt><dd class="">How much sleep do adults need?</dd><dt>expected</dt><dd class="">7 to 9 hours per night.</dd><dt>retrieved</dt><dd class="mono">d_sleep, d_vitd_cancer, d_vitd_bones, d_exercise, d_water</dd><dt>relevant</dt><dd class="mono">d_sleep</dd><dt>retrieve ms</dt><dd class="mono">0.0</dd></dl></div>
+      </details>
+      <details class="query-row">
+        <summary>
+          <span class="qid">q_hydration</span>
+          <span class="qtext">Why is hydration important?</span>
+          <span class="chip success">success</span>
+        </summary>
+        <div class="detail"><div class="metric-bars"><div class="metric-bar"><span class="bar-label">recall@3</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">recall@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">precision@3</span><div class="bar-track"><div class="bar-fill" style="width: 33.3%"></div></div><span class="bar-value">0.333</span></div><div class="metric-bar"><span class="bar-label">mrr@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">ndcg@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">map@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div></div><dl class="detail-grid"><dt>query</dt><dd class="">Why is hydration important?</dd><dt>expected</dt><dd class="">It supports kidney function and cognition.</dd><dt>retrieved</dt><dd class="mono">d_water, d_vitd_cancer, d_vitd_bones, d_exercise, d_sleep</dd><dt>relevant</dt><dd class="mono">d_water</dd><dt>retrieve ms</dt><dd class="mono">0.0</dd></dl></div>
+      </details>
+      <details class="query-row">
+        <summary>
+          <span class="qid">q_salt</span>
+          <span class="qtext">How does sodium intake affect blood pressure?</span>
+          <span class="chip success">success</span>
+        </summary>
+        <div class="detail"><div class="metric-bars"><div class="metric-bar"><span class="bar-label">recall@3</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">recall@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">precision@3</span><div class="bar-track"><div class="bar-fill" style="width: 33.3%"></div></div><span class="bar-value">0.333</span></div><div class="metric-bar"><span class="bar-label">mrr@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">ndcg@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div><div class="metric-bar"><span class="bar-label">map@5</span><div class="bar-track"><div class="bar-fill" style="width: 100.0%"></div></div><span class="bar-value">1.000</span></div></div><dl class="detail-grid"><dt>query</dt><dd class="">How does sodium intake affect blood pressure?</dd><dt>expected</dt><dd class="">High sodium diets elevate blood pressure.</dd><dt>retrieved</dt><dd class="mono">d_salt, d_sugar, d_vitd_cancer, d_vitd_bones, d_exercise</dd><dt>relevant</dt><dd class="mono">d_salt</dd><dt>retrieve ms</dt><dd class="mono">0.0</dd></dl></div>
+      </details>
+      <details class="query-row">
+        <summary>
+          <span class="qid">q_fail</span>
+          <span class="qtext">This query will deliberately fail during retrieval.</span>
+          <span class="chip error">error</span>
+        </summary>
+        <div class="detail"><dl class="detail-grid"><dt>query</dt><dd class="">This query will deliberately fail during retrieval.</dd><dt>expected</dt><dd class="">n/a</dd><dt>relevant</dt><dd class="mono">d_sugar</dd><dt>error</dt><dd class="err">Simulated retrieval failure for: This query will deliberately fail during retrieval.</dd><dt>stage</dt><dd class="mono err">retrieve</dd><dt>retrieve ms</dt><dd class="mono">0.0</dd></dl></div>
+      </details>
+    </section>
+    <footer>
+      generated by <strong>rageval</strong> — <a href="https://github.com/rageval/rageval">github.com/rageval/rageval</a>
+    </footer>
+  </div>
+</body>
+</html>
